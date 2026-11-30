@@ -212,10 +212,14 @@
     var list = el("div", "dates"); left.appendChild(list);
     var other = el("a", "other", T.other); left.appendChild(other);
     other.onclick = function (e) {
-      var f = document.querySelector('iframe[src*="widget/form"],iframe[data-src*="widget/form"]');
-      if (f) { e.preventDefault(); f.scrollIntoView({ behavior: "smooth", block: "center" }); }
+      var a = document.getElementById("ask");
+      var f = a || document.querySelector('iframe[src*="widget/form"],iframe[data-src*="widget/form"]');
+      if (f) { e.preventDefault(); f.scrollIntoView({ behavior: "smooth", block: a ? "start" : "center" }); }
     };
-    other.href = "https://academy.cadmen.ca/in-person-training";
+    // Each city page has its own ask-about-dates form (#ask); only fall back when the page has none.
+    var setOther = function () { other.href = document.getElementById("ask") ? "#ask" : "https://academy.cadmen.ca/in-person-training"; };
+    setOther();
+    if (document.readyState !== "complete") window.addEventListener("load", setOther);
 
     var cal = el("div", "cal"); right.appendChild(cal);
     var head = el("div", "cal-head"); cal.appendChild(head);
