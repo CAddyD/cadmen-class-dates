@@ -27,7 +27,7 @@
     en: {
       eyebrow: "Hands-on barber training", h: "Next class dates",
       sub: "Small classes. 3 students max, so you get high quality education and a lot of one on one time with your educator. Pick your dates, then choose your course when you book.",
-      upcoming: "Upcoming open training", other: "Need a different date? Ask us", legend: "Class date", sold: "FULL", closed: "CLOSED",
+      upcoming: "Upcoming open training", gone: "Already full", other: "Need a different date? Ask us", legend: "Class date", sold: "FULL", closed: "CLOSED",
       deposit: "Reserve with deposit", pick: "Select your dates",
       note: "Reserve your seat with a deposit. Your seat is held the moment you book.",
       after: function (s) { return s + " in this class. Choose Fade, Beard or Scissors on the next step."; },
@@ -48,7 +48,7 @@
     fr: {
       eyebrow: "Formation pratique en barbier", h: "Prochaines dates de cours",
       sub: "Petits groupes. 3 élèves maximum, pour une formation de haute qualité et beaucoup de temps en tête-à-tête avec votre formateur. Choisissez vos dates, puis votre cours au moment de réserver.",
-      upcoming: "Formations à venir", other: "Besoin d'une autre date? Écrivez-nous", legend: "Date de cours", sold: "COMPLET", closed: "FERMÉ",
+      upcoming: "Formations à venir", gone: "Déjà complet", other: "Besoin d'une autre date? Écrivez-nous", legend: "Date de cours", sold: "COMPLET", closed: "FERMÉ",
       deposit: "Réserver avec dépôt", pick: "Choisissez vos dates",
       note: "Réservez votre place avec un dépôt. Votre place est retenue dès la réservation.",
       after: function (s) { return s + " dans ce cours. Choisissez Dégradé, Barbe ou Ciseaux à l'étape suivante."; },
@@ -78,13 +78,14 @@
     '.grid{display:grid;grid-template-columns:1fr 1.05fr;gap:40px;align-items:start}' +
     '.label{font-weight:700;font-size:13px;letter-spacing:.22em;text-transform:uppercase;margin-bottom:14px}' +
     '.dates{border-top:2px solid #000}' +
-    '.date{display:grid;grid-template-columns:1fr auto;gap:6px 16px;padding:18px 0;border:0;border-bottom:1px solid #000;cursor:pointer;width:100%;background:#fff;font:inherit;color:inherit;text-align:left}' +
-    '.date .d{font-weight:700;font-size:24px;line-height:24px;text-transform:uppercase}' +
-    '.date .w{font-size:14px;letter-spacing:.12em;text-transform:uppercase;color:#8A8A86;grid-column:1}' +
-    '.date .s{grid-row:1/3;grid-column:2;align-self:center;font-weight:700;font-size:13px;letter-spacing:.14em;text-transform:uppercase;padding:9px 12px;border:2px solid #000;white-space:nowrap}' +
+    '.date{display:grid;grid-template-columns:1fr auto;gap:3px 12px;padding:10px 0;border:0;border-bottom:1px solid #000;cursor:pointer;width:100%;background:#fff;font:inherit;color:inherit;text-align:left}' +
+    '.date .d{font-weight:700;font-size:17px;line-height:19px;text-transform:uppercase}' +
+    '.date .w{font-size:11px;letter-spacing:.12em;text-transform:uppercase;color:#8A8A86;grid-column:1}' +
+    '.date .s{grid-row:1/3;grid-column:2;align-self:center;font-weight:700;font-size:11px;letter-spacing:.14em;text-transform:uppercase;padding:6px 9px;border:2px solid #000;white-space:nowrap}' +
     '.date .s.hot{background:#000;color:#fff}' +
-    '.date.sel{background:#F4F4F2;padding-left:14px;padding-right:14px}' +
-    '.date.full{cursor:default}' +
+    '.date.sel{background:#F4F4F2;padding-left:10px;padding-right:10px}' +
+    '.label.gone{margin:22px 0 0;padding-bottom:10px;border-bottom:2px solid #BDBDB9;color:#8A8A86}' +
+    '.date.full{cursor:default;border-bottom-color:#DADAD6}' +
     '.date.full .d,.date.full .w{color:#BDBDB9;text-decoration:line-through}' +
     '.date.full .s{border-color:#BDBDB9;color:#BDBDB9}' +
     '.cal{border:2px solid #000;padding:20px}' +
@@ -117,7 +118,7 @@
     '.err{font-size:14px;font-weight:700;margin-bottom:10px;min-height:0}' +
     '.back{display:inline-block;margin-top:14px;font-family:inherit;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#000;text-decoration:underline;text-underline-offset:4px;background:none;border:0;cursor:pointer}' +
     '[hidden]{display:none!important}' +
-    '@media (max-width:760px){.wrap{padding:36px 18px 44px}h2{font-size:40px;line-height:40px}.grid{grid-template-columns:1fr;gap:32px}.date .d{font-size:21px}.sub{font-size:17px}.day .tag{font-size:7px;letter-spacing:.02em}.cal{padding:18px 12px}}';
+    '@media (max-width:760px){.wrap{padding:36px 18px 44px}h2{font-size:40px;line-height:40px}.grid{grid-template-columns:1fr;gap:32px}.date .d{font-size:16px}.sub{font-size:17px}.day .tag{font-size:7px;letter-spacing:.02em}.cal{padding:18px 12px}}';
 
   function pad(n) { return n < 10 ? "0" + n : "" + n; }
   function key(d) { return d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate()); }
@@ -171,6 +172,12 @@
       if (same && soft[0].left === 1) soft[soft.length - 1].left = Math.min(cap, 2);
       if (same && soft[0].left === 2) soft[0].left = 1;
     }
+    /* Other class-style dates in the window show as already full, listed under the open ones. */
+    var starts = [6].concat(cfg.pairs.map(function (p) { return p.dow; })), gone = 0;
+    for (var g = add(base, 0); g <= winEnd && gone < 10; g = add(g, 1)) {
+      if (starts.indexOf(g.getDay()) >= 0 && fits(g)) { var n2 = add(g, 1); taken[key(g)] = 1; taken[key(n2)] = 1; items.push({ a: g, b: n2, left: 0 }); gone++; }
+    }
+    items.sort(function (x, y) { return x.a - y.a; });
     return items;
   }
 
@@ -262,8 +269,12 @@
 
     function renderList() {
       list.textContent = "";
-      items.forEach(function (it, idx) {
-        var full = it.left === 0;
+      var order = items.map(function (it, idx) { return idx; });
+      order.sort(function (x, y) { return ((items[x].left === 0) - (items[y].left === 0)) || (items[x].a - items[y].a); });
+      var shown = false;
+      order.forEach(function (idx) {
+        var it = items[idx], full = it.left === 0;
+        if (full && !shown) { shown = true; list.appendChild(el("div", "label gone", T.gone)); }
         var r = el(full ? "div" : "button", "date" + (full ? " full" : "") + (sel === idx ? " sel" : ""));
         if (!full) { r.type = "button"; r.onclick = function () { choose(idx); }; }
         r.appendChild(el("div", "d", range(it)));
