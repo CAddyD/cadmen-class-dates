@@ -27,7 +27,7 @@
     en: {
       eyebrow: "Hands-on barber training", h: "Next class dates",
       sub: "Small classes. 3 students max, so you get high quality education and a lot of one on one time with your educator. Pick your dates, then choose your course when you book.",
-      upcoming: "Upcoming open training", gone: "Already full", other: "Need a different date? Ask us", legend: "Class date", sold: "FULL", closed: "CLOSED",
+      upcoming: "Upcoming open training", gone: "Already full", other: "Need a different date? Ask us", otherSms: "Need a different date? Text us", smsBody: "Hi, I'm looking for a different class date in {city}.", legend: "Class date", sold: "FULL", closed: "CLOSED",
       deposit: "Reserve with deposit", pick: "Select your dates",
       note: "Reserve your seat with a deposit. Your seat is held the moment you book.",
       after: function (s) { return s + " in this class. Choose Fade, Beard or Scissors on the next step."; },
@@ -48,7 +48,7 @@
     fr: {
       eyebrow: "Formation pratique en barbier", h: "Prochaines dates de cours",
       sub: "Petits groupes. 3 élèves maximum, pour une formation de haute qualité et beaucoup de temps en tête-à-tête avec votre formateur. Choisissez vos dates, puis votre cours au moment de réserver.",
-      upcoming: "Formations à venir", gone: "Déjà complet", other: "Besoin d'une autre date? Écrivez-nous", legend: "Date de cours", sold: "COMPLET", closed: "FERMÉ",
+      upcoming: "Formations à venir", gone: "Déjà complet", other: "Besoin d'une autre date? Écrivez-nous", otherSms: "Besoin d'une autre date? Envoyez-nous un texto", smsBody: "Bonjour, je cherche une autre date de cours à {city}.", legend: "Date de cours", sold: "COMPLET", closed: "FERMÉ",
       deposit: "Réserver avec dépôt", pick: "Choisissez vos dates",
       note: "Réservez votre place avec un dépôt. Votre place est retenue dès la réservation.",
       after: function (s) { return s + " dans ce cours. Choisissez Dégradé, Barbe ou Ciseaux à l'étape suivante."; },
@@ -212,12 +212,22 @@
     var list = el("div", "dates"); left.appendChild(list);
     var other = el("a", "other", T.other); left.appendChild(other);
     other.onclick = function (e) {
+      if (sms) return;
       var a = document.getElementById("ask");
       var f = a || document.querySelector('iframe[src*="widget/form"],iframe[data-src*="widget/form"]');
       if (f) { e.preventDefault(); f.scrollIntoView({ behavior: "smooth", block: a ? "start" : "center" }); }
     };
     // Each city page has its own ask-about-dates form (#ask); only fall back when the page has none.
-    var setOther = function () { other.href = document.getElementById("ask") ? "#ask" : "https://academy.cadmen.ca/in-person-training"; };
+    // Phones text the city's own number (its own account; Francis is alerted on every text). Computers keep the page form.
+    var SMS = { mississauga: ["+16479310355", "Mississauga"], calgary: ["+18254451807", "Calgary"], montreal: ["+14388149385", lang === "fr" ? "Montréal" : "Montreal"] };
+    var ua = navigator.userAgent || "";
+    var isPhone = /iPhone|iPad|iPod|Android/i.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1);
+    var sms = isPhone && SMS[city];
+    if (sms) other.textContent = T.otherSms;
+    var setOther = function () {
+      if (sms) { other.href = "sms:" + sms[0] + "?&body=" + encodeURIComponent(T.smsBody.replace("{city}", sms[1])); return; }
+      other.href = document.getElementById("ask") ? "#ask" : "https://academy.cadmen.ca/in-person-training";
+    };
     setOther();
     if (document.readyState !== "complete") window.addEventListener("load", setOther);
 
