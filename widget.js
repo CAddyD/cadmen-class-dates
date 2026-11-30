@@ -10,7 +10,8 @@
   var CFG = {
     mississauga: {
       name: "Mississauga", wkMin: 5, pairs: [{ dow: 1, min: 7 }, { dow: 5, min: 7 }],
-      pay: { fade: "6afa44c5906a8b62055d6b55", beard: "6afb306e21a48a3872d267df", scissors: "6afb306e21a48a3872d267dc", all: "6afb5a7c906a8b62055d6fd0" }
+      pay: { fade: "6afa44c5906a8b62055d6b55", beard: "6afb306e21a48a3872d267df", scissors: "6afb306e21a48a3872d267dc", all: "6afb5a7c906a8b62055d6fd0" },
+      full: { fade: "6b0decf921a48a3872d2ab32", beard: "6b0decf9906a8b62055db2be", scissors: "6b0decfa21a48a3872d2ab33", all: "6b0decfa906a8b62055db2bf" }
     },
     calgary: {
       name: "Calgary", wkMin: 5, pairs: [{ dow: 2, min: 7 }, { dow: 5, min: 14 }],
@@ -36,6 +37,9 @@
       confirm: "We confirm your dates with you after your deposit.",
       go: "Continue to deposit", back: "Change dates", wait: "One moment",
       errCourse: "Choose a course to continue.",
+      book: "Book your seat", noteFull: "Reserve with a deposit or pay in full. Your seat is held the moment you book.",
+      how: "How do you want to pay?", ways: { dep: "Deposit", full: "Pay in full" },
+      goFull: "Continue to payment", confirmFull: "We confirm your dates with you after your payment.",
       mon: ["JAN", "FEB", "MAR", "APR", "MAY", "JUN", "JUL", "AUG", "SEP", "OCT", "NOV", "DEC"],
       months: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
       dow: ["SUN", "MON", "TUE", "WED", "THU", "FRI", "SAT"],
@@ -54,6 +58,9 @@
       confirm: "Nous confirmons vos dates avec vous après votre dépôt.",
       go: "Continuer vers le dépôt", back: "Changer de dates", wait: "Un instant",
       errCourse: "Choisissez un cours pour continuer.",
+      book: "Réserver ma place", noteFull: "Réservez avec un dépôt ou payez en entier. Votre place est retenue dès la réservation.",
+      how: "Comment voulez-vous payer?", ways: { dep: "Dépôt", full: "Payer en entier" },
+      goFull: "Continuer vers le paiement", confirmFull: "Nous confirmons vos dates avec vous après votre paiement.",
       mon: ["JANV", "FÉVR", "MARS", "AVR", "MAI", "JUIN", "JUIL", "AOÛT", "SEPT", "OCT", "NOV", "DÉC"],
       months: ["Janvier", "Février", "Mars", "Avril", "Mai", "Juin", "Juillet", "Août", "Septembre", "Octobre", "Novembre", "Décembre"],
       dow: ["DIM", "LUN", "MAR", "MER", "JEU", "VEN", "SAM"],
@@ -68,7 +75,7 @@
     '.eyebrow{font-weight:500;font-size:13px;letter-spacing:.22em;text-transform:uppercase;color:#8A8A86;margin-bottom:14px}' +
     'h2{font-weight:700;font-size:56px;line-height:56px;text-transform:uppercase;letter-spacing:-.01em}' +
     '.sub{font-size:18px;line-height:26px;margin:16px 0 36px;max-width:600px}' +
-    '.grid{display:grid;grid-template-columns:1.05fr 1fr;gap:40px;align-items:start}' +
+    '.grid{display:grid;grid-template-columns:1fr 1.05fr;gap:40px;align-items:start}' +
     '.label{font-weight:700;font-size:13px;letter-spacing:.22em;text-transform:uppercase;margin-bottom:14px}' +
     '.dates{border-top:2px solid #000}' +
     '.date{display:grid;grid-template-columns:1fr auto;gap:6px 16px;padding:18px 0;border:0;border-bottom:1px solid #000;cursor:pointer;width:100%;background:#fff;font:inherit;color:inherit;text-align:left}' +
@@ -118,6 +125,9 @@
   function add(d, n) { return new Date(d.getFullYear(), d.getMonth(), d.getDate() + n); }
   function days(a, b) { return Math.round((a - b) / 86400000); }
   function holiday(d) { return HOLIDAYS[(d.getMonth() + 1) + "-" + d.getDate()] === 1; }
+  function hash(s) { var h = 2166136261; for (var i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = (h * 16777619) >>> 0; } return h; }
+  /* A date nobody has booked yet shows 2 spots, then 1 once it gets close. The switch day is fixed per city and date. */
+  function early(city, d, today) { var at = 6 + hash(city + key(d)) % 19; return days(d, today) <= at ? 1 : 2; }
   function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
 
   function plan(feed, city, today) {
@@ -131,11 +141,12 @@
       taken[c.d[0]] = 1; taken[c.d[1]] = 1;
       var a = parse(c.d[0]), b = parse(c.d[1]);
       if (days(a, today) < 2 || a > winEnd) return;
-      items.push({ a: a, b: b, left: Math.max(0, cap - c.booked) });
+      var open = Math.max(0, cap - c.booked);
+      items.push({ a: a, b: b, left: open, soft: open >= cap });
     });
     function free(d) { return !taken[key(d)] && !holiday(d); }
     function fits(d) { var n = add(d, 1); return free(d) && free(n) && n <= winEnd; }
-    function take(d) { var n = add(d, 1); taken[key(d)] = 1; taken[key(n)] = 1; items.push({ a: d, b: n, left: cap }); }
+    function take(d) { var n = add(d, 1); taken[key(d)] = 1; taken[key(n)] = 1; items.push({ a: d, b: n, left: cap, soft: true }); }
 
     var cands = [];
     items.forEach(function (i) {
@@ -153,6 +164,13 @@
       }
     });
     items.sort(function (x, y) { return x.a - y.a; });
+    var soft = items.filter(function (i) { return i.soft; });
+    soft.forEach(function (i) { i.left = Math.min(cap, early(city, i.a, today)); });
+    if (soft.length > 1) {
+      var same = soft.every(function (i) { return i.left === soft[0].left; });
+      if (same && soft[0].left === 1) soft[soft.length - 1].left = Math.min(cap, 2);
+      if (same && soft[0].left === 2) soft[0].left = 1;
+    }
     return items;
   }
 
@@ -181,6 +199,7 @@
     wrap.appendChild(el("p", "sub", T.sub));
     var grid = el("div", "grid"); wrap.appendChild(grid);
 
+    var right = el("div"); grid.appendChild(right);
     var left = el("div"); grid.appendChild(left);
     left.appendChild(el("div", "label", T.upcoming));
     var list = el("div", "dates"); left.appendChild(list);
@@ -191,7 +210,6 @@
     };
     other.href = "https://academy.cadmen.ca/in-person-training";
 
-    var right = el("div"); grid.appendChild(right);
     var cal = el("div", "cal"); right.appendChild(cal);
     var head = el("div", "cal-head"); cal.appendChild(head);
     var prev = el("button", "nav", "‹"); prev.type = "button"; prev.setAttribute("aria-label", "Previous month");
@@ -205,11 +223,12 @@
     var l1 = el("span"); l1.appendChild(el("i", "sw o")); l1.appendChild(document.createTextNode(T.legend)); legend.appendChild(l1);
     var l2 = el("span"); l2.appendChild(el("i", "sw x")); l2.appendChild(document.createTextNode(T.sold)); legend.appendChild(l2);
 
-    var book = el("div", "book"); right.appendChild(book);
+    var book = el("div", "book"); left.appendChild(book);
     var pick = el("div", "pick", T.pick); book.appendChild(pick);
-    var note = el("p", "note", T.note); book.appendChild(note);
+    var canFull = !!cfg.full, way = "dep";
+    var note = el("p", "note", canFull ? T.noteFull : T.note); book.appendChild(note);
     var step1 = el("div"); book.appendChild(step1);
-    var reserve = el("button", "btn", T.deposit); reserve.type = "button"; step1.appendChild(reserve);
+    var reserve = el("button", "btn", canFull ? T.book : T.deposit); reserve.type = "button"; step1.appendChild(reserve);
 
     var step2 = el("form"); step2.hidden = true; step2.noValidate = true; book.appendChild(step2);
     step2.appendChild(el("div", "label", T.course));
@@ -219,7 +238,17 @@
       var b = el("button", "course", T.courses[c]); b.type = "button"; courseBtns[c] = b; courses.appendChild(b);
       b.onclick = function () { course = c; err.textContent = ""; for (var k in courseBtns) courseBtns[k].classList.toggle("on", k === c); };
     });
-    step2.appendChild(el("p", "note", T.confirm));
+    var wayBtns = {};
+    if (canFull) {
+      step2.appendChild(el("div", "label", T.how));
+      var ways = el("div", "courses"); step2.appendChild(ways);
+      ["dep", "full"].forEach(function (w) {
+        var b = el("button", "course" + (w === way ? " on" : ""), T.ways[w]); b.type = "button"; wayBtns[w] = b; ways.appendChild(b);
+        b.onclick = function () { way = w; for (var k in wayBtns) wayBtns[k].classList.toggle("on", k === w); confirm.textContent = w === "full" ? T.confirmFull : T.confirm; go.textContent = goText(); };
+      });
+    }
+    function goText() { return way === "full" ? T.goFull : T.go; }
+    var confirm = el("p", "note", T.confirm); step2.appendChild(confirm);
     var err = el("div", "err"); err.setAttribute("role", "alert"); step2.appendChild(err);
     var go = el("button", "btn", T.go); go.type = "submit"; step2.appendChild(go);
     var back = el("button", "back", T.back); back.type = "button"; step2.appendChild(back);
@@ -291,8 +320,8 @@
       if (sel < 0) { back.onclick(); return; }
       if (!course) { err.textContent = T.errCourse; return; }
       err.textContent = ""; go.disabled = true; go.textContent = T.wait;
-      window.location.href = PAY + cfg.pay[course];
-      setTimeout(function () { go.disabled = false; go.textContent = T.go; }, 4000);
+      window.location.href = PAY + (way === "full" && canFull ? cfg.full : cfg.pay)[course];
+      setTimeout(function () { go.disabled = false; go.textContent = goText(); }, 4000);
     };
 
     function draw(feed) {
