@@ -26,7 +26,7 @@
     en: {
       eyebrow: "Hands-on barber training", h: "Next class dates",
       sub: "Small classes. 3 students max, so you get high quality education and a lot of one on one time with your educator. Pick your dates, then choose your course when you book.",
-      upcoming: "Upcoming open training", other: "Need a different date? Ask us", legend: "Class date", sold: "FULL",
+      upcoming: "Upcoming open training", other: "Need a different date? Ask us", legend: "Class date", sold: "FULL", closed: "CLOSED",
       deposit: "Reserve with deposit", pick: "Select your dates",
       note: "Reserve your seat with a deposit. Your seat is held the moment you book.",
       after: function (s) { return s + " in this class. Choose Fade, Beard or Scissors on the next step."; },
@@ -44,7 +44,7 @@
     fr: {
       eyebrow: "Formation pratique en barbier", h: "Prochaines dates de cours",
       sub: "Petits groupes. 3 élèves maximum, pour une formation de haute qualité et beaucoup de temps en tête-à-tête avec votre formateur. Choisissez vos dates, puis votre cours au moment de réserver.",
-      upcoming: "Formations à venir", other: "Besoin d'une autre date? Écrivez-nous", legend: "Date de cours", sold: "COMPLET",
+      upcoming: "Formations à venir", other: "Besoin d'une autre date? Écrivez-nous", legend: "Date de cours", sold: "COMPLET", closed: "FERMÉ",
       deposit: "Réserver avec dépôt", pick: "Choisissez vos dates",
       note: "Réservez votre place avec un dépôt. Votre place est retenue dès la réservation.",
       after: function (s) { return s + " dans ce cours. Choisissez Dégradé, Barbe ou Ciseaux à l'étape suivante."; },
@@ -264,7 +264,7 @@
         } else {
           cell.className = "day x";
           cell.appendChild(document.createTextNode(d));
-          cell.appendChild(el("span", "tag", T.sold));
+          cell.appendChild(el("span", "tag", holiday(date) ? T.closed : T.sold));
         }
         grid2.appendChild(cell);
       }
