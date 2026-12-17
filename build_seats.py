@@ -15,6 +15,9 @@ CAP = 3
 DAYS_AHEAD = 100
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "seats.json")
 DEAD = {"cancelled", "canceled", "invalid", "noshow", "no_show"}
+# Days a city's shop already holds a CADMEN event (the Look and Learns),
+# so the calendar never shows a class over them.
+EVENT_DAYS = {"calgary": ("2027-01-10",), "montreal": ("2027-01-10",)}
 
 
 def events(calendar_id, start_ms, end_ms):
@@ -72,6 +75,12 @@ def main():
             if d >= today:
                 cities[city_of(ev)]["busy"].add(d)
             d += datetime.timedelta(days=1)
+
+    for name, days in EVENT_DAYS.items():
+        for iso in days:
+            d = day(iso)
+            if d >= today:
+                cities[name]["busy"].add(d)
 
     out = {"updated": today.isoformat(), "cap": CAP, "cities": {}}
     for name, c in cities.items():
