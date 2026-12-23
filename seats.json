@@ -35,11 +35,15 @@
   },
   "calgary": {
    "classes": [],
-   "busy": []
+   "busy": [
+    "2027-01-10"
+   ]
   },
   "montreal": {
    "classes": [],
-   "busy": []
+   "busy": [
+    "2027-01-10"
+   ]
   }
  }
 }
