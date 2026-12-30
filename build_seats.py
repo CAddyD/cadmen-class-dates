@@ -17,7 +17,9 @@ OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "seats.json")
 DEAD = {"cancelled", "canceled", "invalid", "noshow", "no_show"}
 # Days a city's shop already holds a CADMEN event (the Look and Learns),
 # so the calendar never shows a class over them.
-EVENT_DAYS = {"calgary": ("2027-01-10",), "montreal": ("2027-01-10",)}
+# Look and Learn days in each host shop: no class is offered over them.
+# Dec 30: moved from Jan 10 to Sunday Jan 17, 2027.
+EVENT_DAYS = {"calgary": ("2027-01-17",), "montreal": ("2027-01-17",)}
 
 
 def events(calendar_id, start_ms, end_ms):
